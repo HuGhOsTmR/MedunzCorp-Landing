@@ -157,8 +157,21 @@ class RemoveElement {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    const site = SITE_CONFIG[url.hostname] || DEFAULT_SITE;
 
+    // Serve ChanERP from its isolated Cloudflare Pages project while keeping
+    // the existing Ghost landing page and all other host routes unchanged.
+    if (url.pathname === "/ChanErp" || url.pathname.startsWith("/ChanErp/")) {
+      if (url.pathname === "/ChanErp") {
+        url.pathname = "/ChanErp/";
+      }
+      const chanErpUrl = new URL(url.toString());
+      chanErpUrl.protocol = "https:";
+      chanErpUrl.hostname = "chanerp.pages.dev";
+      chanErpUrl.port = "";
+      return fetch(new Request(chanErpUrl.toString(), request));
+    }
+
+    const site = SITE_CONFIG[url.hostname] || DEFAULT_SITE;
     const response = await env.ASSETS.fetch(request);
     const contentType = response.headers.get("content-type") || "";
 
